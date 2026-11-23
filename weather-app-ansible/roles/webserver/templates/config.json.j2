@@ -1,0 +1,15 @@
+{
+  "openweather_api_key": {{ vault_openweather_api_key | to_json }},
+  "database": {
+    "host": {{ database_private_ip | to_json }},
+    "port": 5432,
+    "dbname": {{ database_name | to_json }},
+    "user": {{ database_user | to_json }},
+    "password": {{ vault_database_password | to_json }}
+  },
+  "cache": {
+    "host": {{ cache_private_ip | to_json }},
+    "port": 6379,
+    "password": {{ vault_cache_password | to_json }}
+  }
+}

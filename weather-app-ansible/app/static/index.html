@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173d32">
+  <meta name="description" content="Find the weather for your country and postal code, powered by OpenWeather.">
+  <title>Weatherly — Weather for your corner of the world</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="/" aria-label="Weatherly home">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="11"/><path d="M24 2v5m0 34v5M2 24h5m34 0h5M8.5 8.5l3.6 3.6m23.8 23.8 3.6 3.6m0-31-3.6 3.6M12.1 35.9l-3.6 3.6"/></svg>
+      Weatherly
+    </a>
+    <a class="provider" href="https://openweathermap.org/" target="_blank" rel="noopener noreferrer">Powered by <strong>OpenWeather</strong></a>
+  </header>
+  <main>
+    <section class="intro">
+      <h1>A little clarity for your day.</h1>
+      <p>Find the weather, wherever you are.</p>
+    </section>
+    <form id="weather-form">
+      <div class="field"><label for="country">Country</label><select id="country" name="country" required><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option></select></div>
+      <div class="field"><label for="postal">PIN / postal code</label><input id="postal" name="postal_code" autocomplete="postal-code" placeholder="e.g. 560001" maxlength="16" required aria-describedby="status"></div>
+      <button id="search" type="submit"><span>Find weather</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+    </form>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section id="empty" class="empty-state" aria-label="Start a weather search">
+      <svg viewBox="0 0 160 130" class="weather-art" aria-hidden="true"><circle cx="60" cy="49" r="27"/><path d="M60 4v11M15 49H4m24-32-8-8m7 74-9 9m75-75 8-8M39 107a23 23 0 0 1 0-46 32 32 0 0 1 62-6 26 26 0 1 1 7 52Z"/></svg>
+      <h2>Your weather starts here.</h2>
+      <p>Choose a country and enter a postal code to see the current weather.</p>
+    </section>
+    <section id="result" class="weather-panel" aria-label="Weather result" aria-live="polite" hidden>
+      <div class="conditions">
+        <div><h2 id="place"></h2><p id="postcode" class="postcode"></p><p class="temperature"><span id="temperature"></span>°</p><p id="description" class="description"></p></div>
+        <svg id="weather-icon" viewBox="0 0 160 130" class="weather-art" role="img" aria-label="Weather conditions"><g id="icon-content"></g></svg>
+      </div>
+      <dl class="metrics"><div><dt>Feels like</dt><dd id="feels"></dd></div><div><dt>Humidity</dt><dd id="humidity"></dd></div><div><dt>Wind</dt><dd id="wind"></dd></div><div><dt>Visibility</dt><dd id="visibility"></dd></div></dl>
+    </section>
+    <div id="freshness" class="freshness" hidden><p id="updated"></p><p id="source"></p></div>
+  </main>
+  <footer><p>Weather for your corner of the world.</p><a href="https://openweathermap.org/" target="_blank" rel="noopener noreferrer">Weather data by <strong>OpenWeather</strong></a></footer>
+</body>
+</html>

@@ -1,0 +1,5 @@
+---
+- name: Restart cache
+  ansible.builtin.service:
+    name: "{{ cache_service }}"
+    state: restarted

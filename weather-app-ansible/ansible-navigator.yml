@@ -1,0 +1,11 @@
+---
+ansible-navigator:
+  mode: stdout
+  execution-environment:
+    # Native mode keeps this introductory lab simple: tools run on the control VM.
+    enabled: false
+  playbook-artifact:
+    enable: false
+  logging:
+    level: warning
+    file: .local/ansible-navigator.log

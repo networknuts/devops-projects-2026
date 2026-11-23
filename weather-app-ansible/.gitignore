@@ -1,0 +1,15 @@
+.local/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.log
+*.retry
+.DS_Store
+.env
+.vault-password*
+inventory/group_vars/all/vault.yml
+inventory/hosts.yml
+artifacts/
+collections/ansible_collections/
+node_modules/

@@ -1,0 +1,2 @@
+ansible-core==2.19.4
+ansible-navigator==25.9.0

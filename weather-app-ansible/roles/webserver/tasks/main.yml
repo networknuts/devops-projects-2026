@@ -1,0 +1,125 @@
+---
+- name: Install Nginx, Python and security tools
+  ansible.builtin.dnf:
+    name:
+      - nginx
+      - python3
+      - python3-pip
+      - python3-libselinux
+      - python3-libsemanage
+      - policycoreutils-python-utils
+      - firewalld
+    state: present
+
+- name: Create a service account without a login shell
+  ansible.builtin.user:
+    name: weather
+    system: true
+    create_home: false
+    shell: /sbin/nologin
+
+- name: Create the application directory
+  ansible.builtin.file:
+    path: "{{ app_directory }}"
+    state: directory
+    owner: root
+    group: weather
+    mode: '0755'
+
+- name: Copy the application source
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/app/"
+    dest: "{{ app_directory }}/"
+    owner: root
+    group: weather
+    mode: '0644'
+    directory_mode: '0755'
+  notify: Restart weather application
+
+- name: Install the application dependencies in a virtual environment
+  ansible.builtin.pip:
+    requirements: "{{ app_directory }}/requirements.txt"
+    virtualenv: "{{ app_directory }}/venv"
+    virtualenv_command: /usr/bin/python3 -m venv
+  notify: Restart weather application
+
+- name: Create the protected configuration directory
+  ansible.builtin.file:
+    path: /etc/weather
+    state: directory
+    owner: root
+    group: weather
+    mode: '0750'
+
+- name: Write the vaulted application secrets
+  ansible.builtin.template:
+    src: config.json.j2
+    dest: /etc/weather/config.json
+    owner: root
+    group: weather
+    mode: '0640'
+  no_log: true
+  notify: Restart weather application
+
+- name: Install the application service
+  ansible.builtin.template:
+    src: weather.service.j2
+    dest: /etc/systemd/system/weather.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart weather application
+
+- name: Allow Nginx to connect to the local application under SELinux
+  ansible.posix.seboolean:
+    name: httpd_can_network_connect
+    state: true
+    persistent: true
+
+- name: Configure Nginx as the web entry point
+  ansible.builtin.template:
+    src: nginx.conf.j2
+    dest: /etc/nginx/nginx.conf
+    owner: root
+    group: root
+    mode: '0644'
+    validate: /usr/sbin/nginx -t -c %s
+  notify: Reload Nginx
+
+- name: Enable and start the application
+  ansible.builtin.systemd_service:
+    name: weather
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Enable and start Nginx
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Enable and start the firewall
+  ansible.builtin.service:
+    name: firewalld
+    state: started
+    enabled: true
+
+- name: Allow HTTP to the web host
+  ansible.posix.firewalld:
+    service: http
+    permanent: true
+    immediate: true
+    state: enabled
+
+- name: Apply pending service changes before verification
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify the application responds through Nginx
+  ansible.builtin.uri:
+    url: http://127.0.0.1/healthz/live
+    status_code: 200
+  register: webserver_health
+  retries: 10
+  delay: 3
+  until: webserver_health.status == 200

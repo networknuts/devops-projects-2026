@@ -1,0 +1,94 @@
+---
+- name: Install PostgreSQL and its Python driver
+  ansible.builtin.dnf:
+    name:
+      - postgresql-server
+      - python3-psycopg2
+      - firewalld
+      - acl
+    state: present
+
+- name: Initialize the database directory once
+  ansible.builtin.command: postgresql-setup --initdb
+  args:
+    creates: /var/lib/pgsql/data/PG_VERSION
+
+- name: Listen on localhost and the private database address
+  ansible.builtin.lineinfile:
+    path: /var/lib/pgsql/data/postgresql.conf
+    regexp: '^#?listen_addresses\s*='
+    line: "listen_addresses = '127.0.0.1,{{ database_private_ip }}'"
+  notify: Restart PostgreSQL
+
+- name: Use SCRAM password encryption
+  ansible.builtin.lineinfile:
+    path: /var/lib/pgsql/data/postgresql.conf
+    regexp: '^#?password_encryption\s*='
+    line: "password_encryption = 'scram-sha-256'"
+  notify: Restart PostgreSQL
+
+- name: Allow the application user from the web host only
+  ansible.builtin.template:
+    src: pg_hba.conf.j2
+    dest: /var/lib/pgsql/data/pg_hba.conf
+    owner: postgres
+    group: postgres
+    mode: '0600'
+  notify: Restart PostgreSQL
+
+- name: Enable and start PostgreSQL
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Apply database configuration before creating users
+  ansible.builtin.meta: flush_handlers
+
+- name: Create the application database user
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ database_user }}"
+    password: "{{ vault_database_password }}"
+    role_attr_flags: NOSUPERUSER,NOCREATEDB,NOCREATEROLE
+  no_log: true
+
+- name: Create the application database
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: "{{ database_name }}"
+    owner: "{{ database_user }}"
+  register: database_created
+
+- name: Copy the database schema
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/app/schema.sql"
+    dest: /var/lib/pgsql/weather-schema.sql
+    owner: postgres
+    group: postgres
+    mode: '0600'
+  register: database_schema
+
+- name: Create application tables as their owner
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_script:
+    login_db: "{{ database_name }}"
+    path: /var/lib/pgsql/weather-schema.sql
+    session_role: "{{ database_user }}"
+  when: database_schema.changed or database_created.changed
+
+- name: Enable and start the firewall
+  ansible.builtin.service:
+    name: firewalld
+    state: started
+    enabled: true
+
+- name: Allow PostgreSQL traffic from the web host
+  ansible.posix.firewalld:
+    rich_rule: 'rule family="ipv4" source address="{{ web_private_ip }}/32" port port="5432" protocol="tcp" accept'
+    permanent: true
+    immediate: true
+    state: enabled

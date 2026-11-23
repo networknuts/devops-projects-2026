@@ -1,0 +1,28 @@
+---
+# Run from the control node: ansible-navigator run site.yml -m stdout
+# Dependencies first, then the web application. Exactly three roles.
+- name: Set up the database host
+  hosts: database
+  become: true
+  pre_tasks:
+    - name: Check that strong passwords were supplied through Vault
+      ansible.builtin.assert:
+        that:
+          - vault_database_password | default('') | length >= 32
+          - vault_cache_password | default('') | length >= 32
+        fail_msg: Run scripts/init-vault.py before deploying.
+      no_log: true
+  roles:
+    - database
+
+- name: Set up the cache host
+  hosts: cache
+  become: true
+  roles:
+    - cache
+
+- name: Set up the web host
+  hosts: webserver
+  become: true
+  roles:
+    - webserver

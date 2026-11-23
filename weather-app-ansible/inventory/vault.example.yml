@@ -1,0 +1,6 @@
+---
+# Copy to group_vars/all/vault.yml, supply values, then ansible-vault encrypt it.
+# A blank API key deploys the app with a clear setup message (no fake weather).
+vault_openweather_api_key: ""
+vault_database_password: REPLACE_WITH_A_RANDOM_PASSWORD
+vault_cache_password: REPLACE_WITH_A_RANDOM_PASSWORD

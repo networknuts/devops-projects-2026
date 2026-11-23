@@ -1,0 +1,18 @@
+---
+all:
+  vars:
+    ansible_user: student
+    ansible_ssh_private_key_file: ~/.ssh/weather_lab
+  children:
+    webserver:
+      hosts:
+        weather-web:
+          ansible_host: 10.77.250.9
+    database:
+      hosts:
+        weather-db:
+          ansible_host: 10.77.250.10
+    cache:
+      hosts:
+        weather-cache:
+          ansible_host: 10.77.250.11

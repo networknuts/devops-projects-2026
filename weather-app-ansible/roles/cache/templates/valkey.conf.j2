@@ -1,0 +1,15 @@
+bind 127.0.0.1 {{ cache_private_ip }}
+protected-mode yes
+port 6379
+requirepass {{ vault_cache_password | to_json }}
+daemonize no
+supervised systemd
+logfile ""
+dir /var/lib/valkey
+maxmemory {{ cache_memory }}
+# Preserve every entry until its TTL expires; fail explicitly if memory is full.
+maxmemory-policy noeviction
+# Persist cached weather across service restarts; expiration timestamps survive.
+appendonly yes
+appendfsync everysec
+save ""

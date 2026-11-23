@@ -1,0 +1,13 @@
+---
+# Service addresses must be reachable from the web host.
+web_private_ip: 10.77.250.9
+database_private_ip: 10.77.250.10
+cache_private_ip: 10.77.250.11
+database_name: weather
+database_user: weather
+app_directory: /opt/weather
+cache_memory: 256mb
+# RHEL 10 ships Valkey, a Redis-compatible cache.
+cache_package: valkey
+cache_service: valkey
+cache_config_path: /etc/valkey/valkey.conf

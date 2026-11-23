@@ -1,0 +1,39 @@
+---
+- name: Install the cache server and firewall
+  ansible.builtin.dnf:
+    name:
+      - "{{ cache_package }}"
+      - firewalld
+    state: present
+
+- name: Configure the private password-protected cache
+  ansible.builtin.template:
+    src: valkey.conf.j2
+    dest: "{{ cache_config_path }}"
+    owner: root
+    group: valkey
+    mode: '0640'
+  no_log: true
+  notify: Restart cache
+
+- name: Enable and start the cache
+  ansible.builtin.service:
+    name: "{{ cache_service }}"
+    state: started
+    enabled: true
+
+- name: Enable and start the firewall
+  ansible.builtin.service:
+    name: firewalld
+    state: started
+    enabled: true
+
+- name: Allow cache traffic from the web host
+  ansible.posix.firewalld:
+    rich_rule: 'rule family="ipv4" source address="{{ web_private_ip }}/32" port port="6379" protocol="tcp" accept'
+    permanent: true
+    immediate: true
+    state: enabled
+
+- name: Apply cache configuration before the next play
+  ansible.builtin.meta: flush_handlers

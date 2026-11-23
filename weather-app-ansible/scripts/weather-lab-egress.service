@@ -1,0 +1,13 @@
+[Unit]
+Description=Outbound NAT for the four private weather lab VMs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c '/usr/sbin/iptables -t nat -C POSTROUTING -s 10.77.250.8/30 -o vmbr0 -m comment --comment weather-lab-egress -j MASQUERADE 2>/dev/null || /usr/sbin/iptables -t nat -A POSTROUTING -s 10.77.250.8/30 -o vmbr0 -m comment --comment weather-lab-egress -j MASQUERADE'
+ExecStop=/usr/sbin/iptables -t nat -D POSTROUTING -s 10.77.250.8/30 -o vmbr0 -m comment --comment weather-lab-egress -j MASQUERADE
+
+[Install]
+WantedBy=multi-user.target

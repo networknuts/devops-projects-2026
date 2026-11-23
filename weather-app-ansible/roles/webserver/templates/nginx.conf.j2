@@ -1,0 +1,41 @@
+user nginx;
+worker_processes auto;
+error_log /var/log/nginx/error.log warn;
+pid /run/nginx.pid;
+include /usr/share/nginx/modules/*.conf;
+events { worker_connections 1024; }
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    server_tokens off;
+    sendfile on;
+    # Log the path without query strings (no country/postal data in access logs).
+    log_format weather '$remote_addr $request_method $uri $status';
+    access_log /var/log/nginx/access.log weather;
+    limit_req_zone $binary_remote_addr zone=weather:10m rate=10r/m;
+    server {
+        listen 80 default_server;
+        server_name _;
+        client_max_body_size 2k;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options DENY always;
+        add_header Referrer-Policy no-referrer always;
+        add_header Content-Security-Policy "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
+        location = /api/weather {
+            limit_req zone=weather burst=10 nodelay;
+            limit_req_status 429;
+            error_page 429 = @rate_limited;
+            proxy_pass http://127.0.0.1:8000;
+            proxy_read_timeout 45s;
+            proxy_set_header Host $host;
+        }
+        location @rate_limited {
+            default_type application/json;
+            return 429 '{"error":"Too many searches. Please wait a minute and try again."}';
+        }
+        location / {
+            proxy_pass http://127.0.0.1:8000;
+            proxy_set_header Host $host;
+        }
+    }
+}

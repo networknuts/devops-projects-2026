@@ -1,0 +1,6 @@
+# Local administration uses Unix peer authentication.
+local all postgres peer
+local all all peer
+host {{ database_name }} {{ database_user }} {{ web_private_ip }}/32 scram-sha-256
+host all all 0.0.0.0/0 reject
+host all all ::/0 reject

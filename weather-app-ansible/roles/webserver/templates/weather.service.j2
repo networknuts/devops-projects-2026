@@ -1,0 +1,22 @@
+[Unit]
+Description=Weatherly weather application
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=weather
+Group=weather
+WorkingDirectory={{ app_directory }}
+Environment=WEATHER_CONFIG=/etc/weather/config.json
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart={{ app_directory }}/venv/bin/gunicorn --bind 127.0.0.1:8000 --workers 2 --threads 4 --timeout 60 --access-logfile /dev/null 'weather:create_app()'
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
